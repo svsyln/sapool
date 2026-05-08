@@ -7,29 +7,14 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
     <style>
-        body { 
-            font-family: 'Plus Jakarta Sans', sans-serif; 
-            background-color: #f0f2f5;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .glass-header {
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-        }
-        .card-hover:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+        .glass-header { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.1); }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-        
-        /* Mobil alt menü için güvenli alan */
-        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        .modal-active { display: flex !important; }
+        .folder-active { background-color: #eef2ff !important; color: #4f46e5 !important; border-right: 4px solid #4f46e5; }
     </style>
 </head>
 <body class="text-slate-900 antialiased">
@@ -37,40 +22,38 @@
     <div id="app" class="min-h-screen flex flex-col pb-20 lg:pb-0">
         <header class="sticky top-0 z-40 glass-header px-4 py-4 md:px-8">
             <div class="max-w-7xl mx-auto flex justify-between items-center">
-                <div class="flex items-center gap-3">
-                    <div class="bg-indigo-600 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200">
-                        <i class="fas fa-layer-group text-lg"></i>
+                <div class="flex items-center gap-3 cursor-pointer" onclick="location.reload()">
+                    <div class="bg-indigo-600 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-archive text-lg"></i>
                     </div>
                     <div>
                         <h1 class="text-xl font-extrabold tracking-tight">SA Kaynak</h1>
-                        <p class="text-[10px] text-slate-500 font-medium uppercase tracking-widest">Dijital Arşivim</p>
+                        <span id="sync-status" class="text-[9px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full font-bold uppercase">Yerel Mod</span>
                     </div>
                 </div>
                 
-                <div class="hidden md:flex items-center gap-4">
-                    <div class="relative">
+                <div class="flex items-center gap-4">
+                    <div class="hidden md:relative md:block">
                         <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="text" id="pc-search" placeholder="Arşivde ara..." class="pl-10 pr-4 py-2 bg-slate-100 border-none rounded-full text-sm focus:ring-2 focus:ring-indigo-500 w-64 transition-all outline-none">
+                        <input type="text" id="pc-search" placeholder="Arşivde ara..." class="pl-10 pr-4 py-2 bg-slate-100 border-none rounded-full text-sm focus:ring-2 focus:ring-indigo-500 w-64 outline-none">
                     </div>
-                    <button id="pc-add-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full text-sm font-bold shadow-lg shadow-indigo-100 transition-all flex items-center gap-2">
-                        <i class="fas fa-plus"></i> Yeni Ekle
+                    <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full text-sm font-bold shadow-lg flex items-center gap-2">
+                        <i class="fas fa-plus"></i> <span class="hidden sm:inline">Yeni Ekle</span>
                     </button>
                 </div>
             </div>
         </header>
 
         <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            <!-- Sol Sidebar (PC) -->
             <aside class="hidden lg:block lg:col-span-3 space-y-6">
                 <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
-                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Filtreleme</h2>
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Durum</h2>
                     <nav class="space-y-1">
-                        <button onclick="setFilter('pending')" id="filter-pending" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold transition-all bg-indigo-50 text-indigo-700">
-                            <span><i class="far fa-clock mr-3"></i> İncelenecekler</span>
-                            <span id="count-pending" class="bg-indigo-200/50 px-2.5 py-0.5 rounded-lg text-[11px]">0</span>
+                        <button onclick="setFilter('pending')" id="filter-pending" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
+                            <span><i class="far fa-clock mr-3"></i> Bekleyenler</span>
+                            <span id="count-pending" class="bg-slate-100 px-2.5 py-0.5 rounded-lg text-[11px]">0</span>
                         </button>
-                        <button onclick="setFilter('completed')" id="filter-completed" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold text-slate-500 hover:bg-slate-50 transition-all">
+                        <button onclick="setFilter('completed')" id="filter-completed" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
                             <span><i class="far fa-check-circle mr-3"></i> İncelendi</span>
                             <span id="count-completed" class="bg-slate-100 px-2.5 py-0.5 rounded-lg text-[11px]">0</span>
                         </button>
@@ -80,402 +63,298 @@
                 <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
                     <div class="flex justify-between items-center mb-4">
                         <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Klasörler</h2>
-                        <button onclick="openCategoryModal()" class="text-indigo-600 hover:scale-110 transition-transform"><i class="fas fa-plus-circle"></i></button>
+                        <button onclick="openCategoryModal()" class="text-indigo-600 hover:scale-110"><i class="fas fa-folder-plus"></i></button>
                     </div>
-                    <div id="category-list" class="space-y-1 max-h-[400px] overflow-y-auto custom-scrollbar">
-                        <!-- Kategoriler JS ile dolacak -->
-                    </div>
+                    <div id="category-list" class="space-y-1 max-h-[400px] overflow-y-auto custom-scrollbar"></div>
                 </div>
             </aside>
 
-            <!-- Link Alanı -->
             <section class="lg:col-span-9">
-                <div class="md:hidden mb-6 flex items-center gap-3">
-                    <div class="relative flex-1">
-                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="text" id="mobile-search" placeholder="Ara..." class="w-full pl-9 pr-4 py-3 bg-white border-none rounded-2xl text-sm shadow-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
-                    </div>
-                </div>
-
-                <div id="links-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-5">
-                    <!-- Kartlar JS ile dolacak -->
-                </div>
-
-                <!-- Boş Durum -->
-                <div id="empty-state" class="hidden flex flex-col items-center justify-center py-32 text-slate-400 text-center px-6">
-                    <div class="bg-slate-100 w-20 h-20 rounded-full flex items-center justify-center mb-6">
-                        <i class="fas fa-link-slash text-3xl opacity-30"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-slate-700">Henüz bir kayıt yok</h3>
-                    <p class="text-sm max-w-xs mt-2">Daha sonra incelemek istediğiniz linkleri hemen eklemeye başlayın.</p>
+                <div id="links-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+                <div id="empty-state" class="hidden flex flex-col items-center justify-center py-20 text-slate-400 text-center">
+                    <i class="fas fa-link-slash text-5xl mb-4 opacity-20"></i>
+                    <h3 class="text-lg font-bold text-slate-700">Burada bir şey yok</h3>
+                    <p class="text-sm mt-2">Bu filtreye veya klasöre ait link bulunamadı.</p>
                 </div>
             </section>
         </main>
 
-        <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-6 py-3 flex justify-between items-center z-50 safe-bottom">
-            <button onclick="setFilter('pending')" class="flex flex-col items-center gap-1">
-                <i class="far fa-clock text-xl text-indigo-600"></i>
-                <span class="text-[10px] font-bold text-slate-600">Bekleyen</span>
-            </button>
-            <button id="mobile-add-btn" class="bg-indigo-600 text-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-xl shadow-indigo-200 -mt-10 border-4 border-white transition-transform active:scale-90">
-                <i class="fas fa-plus text-xl"></i>
-            </button>
-            <button onclick="setFilter('completed')" class="flex flex-col items-center gap-1">
-                <i class="far fa-check-circle text-xl text-slate-400"></i>
-                <span class="text-[10px] font-bold text-slate-600">Bitenler</span>
-            </button>
+        <div id="add-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+            <div class="bg-white w-full max-w-md rounded-[32px] shadow-2xl">
+                <div class="px-8 py-6 border-b border-slate-50 flex justify-between items-center">
+                    <h3 class="text-xl font-bold">Yeni Kaynak</h3>
+                    <button onclick="closeAddModal()" class="text-slate-400 hover:text-red-500"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                <div class="p-8 space-y-4">
+                    <input type="text" id="input-url" placeholder="URL (Örn: google.com)" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="input-title" placeholder="Başlık (Opsiyonel)" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <div class="flex gap-2">
+                        <select id="input-category" class="flex-1 px-5 py-4 bg-slate-50 border-none rounded-2xl outline-none"></select>
+                        <button onclick="openCategoryModal()" class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center"><i class="fas fa-folder-plus"></i></button>
+                    </div>
+                    <button onclick="saveLink()" id="btn-save-link" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg mt-4">KAYDET</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cat-modal" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-sm rounded-[28px] p-8">
+                <h3 class="font-bold text-xl mb-6">Yeni Klasör</h3>
+                <input type="text" id="new-cat-name" placeholder="Klasör adı..." class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none mb-4">
+                <select id="new-cat-parent" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl outline-none"></select>
+                <div class="flex gap-3 mt-8">
+                    <button onclick="closeCategoryModal()" class="flex-1 py-4 bg-slate-100 rounded-2xl font-bold">Vazgeç</button>
+                    <button onclick="saveNewCategory()" class="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-bold">Oluştur</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-[200] hidden">
+            <div class="bg-slate-900 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3">
+                <span id="toast-msg"></span>
+            </div>
+        </div>
+
+        <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t p-3 flex justify-around items-center z-50">
+            <button onclick="setFilter('pending')" class="text-slate-400"><i class="far fa-clock text-xl"></i></button>
+            <button onclick="openAddModal()" class="bg-indigo-600 text-white w-12 h-12 rounded-xl shadow-lg -mt-8 border-4 border-white"><i class="fas fa-plus"></i></button>
+            <button onclick="setFilter('completed')" class="text-slate-400"><i class="far fa-check-circle text-xl"></i></button>
         </nav>
-    </div>
-
-    <!-- Ekleme Modalı -->
-    <div id="add-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
-        <div class="bg-white w-full max-w-md rounded-[32px] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300">
-            <div class="px-8 py-6 border-b border-slate-50 flex justify-between items-center">
-                <h3 class="text-xl font-bold">Yeni Kaynak</h3>
-                <button id="close-add-modal" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="p-8 space-y-5">
-                <div class="space-y-1.5">
-                    <label class="text-xs font-bold text-slate-400 uppercase ml-1">Bağlantı (URL)</label>
-                    <input type="text" id="input-url" placeholder="https://..." class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all outline-none">
-                </div>
-                <div class="space-y-1.5">
-                    <label class="text-xs font-bold text-slate-400 uppercase ml-1">Başlık (İsteğe Bağlı)</label>
-                    <input type="text" id="input-title" placeholder="Kendi ismini ver..." class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all outline-none">
-                </div>
-                <div class="space-y-1.5">
-                    <label class="text-xs font-bold text-slate-400 uppercase ml-1">Kategori / Klasör</label>
-                    <select id="input-category" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all outline-none appearance-none cursor-pointer">
-                        <option value="auto">Otomatik Gruplandır ✨</option>
-                        <option value="Genel">Genel</option>
-                    </select>
-                </div>
-                <button id="save-link-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-xl shadow-indigo-100 transition-all mt-4">
-                    KAYDET
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Kategori Ekleme Modalı -->
-    <div id="cat-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-        <div class="bg-white w-full max-w-xs rounded-[28px] shadow-2xl p-6">
-            <h3 class="font-bold text-lg mb-4">Yeni Klasör</h3>
-            <input type="text" id="new-cat-name" placeholder="Klasör adı..." class="w-full px-4 py-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-6">
-            <div class="flex gap-3">
-                <button onclick="closeCategoryModal()" class="flex-1 py-3 bg-slate-100 rounded-xl text-slate-600 font-bold text-sm">Vazgeç</button>
-                <button onclick="saveNewCategory()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold text-sm">Oluştur</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Toast Bildirimi -->
-    <div id="toast" class="fixed top-8 left-1/2 -translate-x-1/2 z-[200] hidden">
-        <div class="bg-slate-900 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 animate-in slide-in-from-top-10 duration-300">
-            <span id="toast-msg">Başarılı</span>
-            <div id="toast-icon" class="text-emerald-400"><i class="fas fa-check-circle"></i></div>
-        </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, query, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Firebase Yapılandırması
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sa-kaynak-app';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
-            apiKey: "demo-key", authDomain: "demo.firebaseapp.com", projectId: "demo-proj", storageBucket: "demo.appspot.com",
-            messagingSenderId: "000", appId: "000"
-        };
-        
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const auth = getAuth(app);
-
-        // Uygulama Durumu (State)
+        // BURAYI KENDİ BİLGİLERİNİZLE DEĞİŞTİREBİLİRSİNİZ
+        const firebaseConfig = { apiKey: "DEMO", projectId: "DEMO" };
+        let db = null;
+        let isCloud = false;
         let allLinks = [];
-        let categories = ["Genel", "Eğitim", "Geliştirici", "Eğlence", "YouTube", "Makale"];
+        let allFolders = [];
         let currentFilter = 'pending';
-        let currentCategoryFilter = null;
-        let userId = null;
+        let currentFolderId = null;
 
-        async function initAuth() {
+        // URL Temizleme Fonksiyonu (Linklerin çalışması için kritik)
+        function formatURL(url) {
+            url = url.trim();
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                return 'https://' + url;
+            }
+            return url;
+        }
+
+        async function init() {
             try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
+                if (firebaseConfig.apiKey !== "DEMO") {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    isCloud = true;
+                    document.getElementById('sync-status').innerText = "Bulut Aktif";
+                    document.getElementById('sync-status').classList.replace('bg-amber-100', 'bg-emerald-100');
+                    loadCloud();
                 } else {
-                    await signInAnonymously(auth);
+                    loadLocal();
                 }
-            } catch (err) {
-                console.error("Auth hatası:", err);
-            }
+            } catch (e) { loadLocal(); }
         }
 
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                userId = user.uid;
-                loadData();
-            }
-        });
+        function loadLocal() {
+            allLinks = JSON.parse(localStorage.getItem('sa_links') || '[]');
+            allFolders = JSON.parse(localStorage.getItem('sa_folders') || '[]');
+            updateUI();
+        }
 
-        function loadData() {
-            if (!userId) return;
-
-            // Veritabanı yolu: /artifacts/{appId}/public/data/links
-            const linksCol = collection(db, 'artifacts', appId, 'public', 'data', 'links');
-            
-            onSnapshot(linksCol, (snapshot) => {
-                allLinks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-                                    .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-                
-                // Kategorileri linklerden de besle
-                const dynamicCats = allLinks.map(l => l.category);
-                categories = [...new Set([...categories, ...dynamicCats])].filter(Boolean);
-                
+        function loadCloud() {
+            onSnapshot(query(collection(db, 'links'), orderBy('createdAt', 'desc')), (s) => {
+                allLinks = s.docs.map(d => ({ id: d.id, ...d.data() }));
                 updateUI();
-            }, (err) => console.error("Veri çekme hatası:", err));
-        }
-
-        function updateUI() {
-            const container = document.getElementById('links-container');
-            const emptyState = document.getElementById('empty-state');
-            const catList = document.getElementById('category-list');
-            const selectCat = document.getElementById('input-category');
-            
-            // Sayaçlar
-            const pendingLinks = allLinks.filter(l => !l.isCompleted);
-            const completedLinks = allLinks.filter(l => l.isCompleted);
-            document.getElementById('count-pending').innerText = pendingLinks.length;
-            document.getElementById('count-completed').innerText = completedLinks.length;
-
-            // Filtreleme Mantığı
-            let filtered = [];
-            if (currentFilter === 'pending') {
-                filtered = pendingLinks;
-                toggleFilterActive('filter-pending');
-            } else if (currentFilter === 'completed') {
-                filtered = completedLinks;
-                toggleFilterActive('filter-completed');
-            } else if (currentFilter === 'category') {
-                filtered = allLinks.filter(l => l.category === currentCategoryFilter);
-            }
-
-            // Arama Mantığı
-            const searchVal = (document.getElementById('pc-search').value || document.getElementById('mobile-search').value).toLowerCase();
-            if (searchVal) {
-                filtered = filtered.filter(l => 
-                    (l.title && l.title.toLowerCase().includes(searchVal)) || 
-                    (l.url && l.url.toLowerCase().includes(searchVal))
-                );
-            }
-
-            // Kart Oluşturma
-            container.innerHTML = '';
-            if (filtered.length === 0) {
-                emptyState.classList.remove('hidden');
-            } else {
-                emptyState.classList.add('hidden');
-                filtered.forEach(link => {
-                    const card = createCard(link);
-                    container.appendChild(card);
-                });
-            }
-
-            // Kategori Listesi (Sidebar)
-            catList.innerHTML = '';
-            categories.forEach(cat => {
-                const isActive = currentCategoryFilter === cat;
-                const div = document.createElement('div');
-                div.className = `flex items-center justify-between p-3 rounded-2xl text-sm font-semibold cursor-pointer transition-all ${isActive ? 'bg-indigo-50 text-indigo-700 shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`;
-                const count = allLinks.filter(l => l.category === cat).length;
-                div.innerHTML = `<span><i class="fas fa-folder mr-3 ${isActive ? 'text-indigo-400' : 'text-slate-300'}"></i>${cat}</span> <span class="text-[10px] opacity-50">${count}</span>`;
-                div.onclick = () => setCategoryFilter(cat);
-                catList.appendChild(div);
             });
-
-            // Seçim Listesi (Modal Select)
-            const oldVal = selectCat.value;
-            selectCat.innerHTML = '<option value="auto">Otomatik Gruplandır ✨</option>';
-            categories.forEach(cat => {
-                const opt = document.createElement('option');
-                opt.value = cat;
-                opt.textContent = cat;
-                selectCat.appendChild(opt);
+            onSnapshot(collection(db, 'folders'), (s) => {
+                allFolders = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                updateUI();
             });
-            selectCat.value = oldVal;
-        }
-
-        function createCard(link) {
-            const div = document.createElement('div');
-            div.className = "bg-white p-5 rounded-[28px] border border-slate-100 card-hover transition-all group relative";
-            
-            const isYoutube = link.url.includes('youtube.com') || link.url.includes('youtu.be');
-            const iconClass = isYoutube ? 'fa-brands fa-youtube text-red-500' : 'fa-solid fa-globe text-indigo-500';
-            
-            div.innerHTML = `
-                <div class="flex items-start gap-4">
-                    <div class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center flex-shrink-0">
-                        <i class="${iconClass} text-xl"></i>
-                    </div>
-                    <div class="flex-1 min-w-0 pr-6">
-                        <h4 class="font-bold text-slate-800 truncate text-sm mb-1" title="${link.title || link.url}">${link.title || 'Başlıksız Kayıt'}</h4>
-                        <a href="${link.url}" target="_blank" class="text-xs text-slate-400 hover:text-indigo-600 transition-colors truncate block w-full mb-3">${link.url}</a>
-                        <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-bold bg-slate-100 text-slate-500 px-3 py-1 rounded-full">${link.category}</span>
-                            <span class="text-[10px] text-slate-400 font-medium">${new Date(link.createdAt?.seconds * 1000).toLocaleDateString('tr-TR')}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="absolute top-4 right-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity md:opacity-0 lg:opacity-0 group-hover:lg:opacity-100">
-                    <button onclick="toggleStatus('${link.id}', ${!link.isCompleted})" class="w-9 h-9 bg-slate-50 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-all shadow-sm flex items-center justify-center" title="${link.isCompleted ? 'Başa Al' : 'Tamamlandı'}">
-                        <i class="${link.isCompleted ? 'fas fa-rotate-left' : 'fas fa-check'}"></i>
-                    </button>
-                    <button onclick="deleteLink('${link.id}')" class="w-9 h-9 bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-600 rounded-xl transition-all shadow-sm flex items-center justify-center" title="Sil">
-                        <i class="far fa-trash-alt"></i>
-                    </button>
-                </div>
-                <!-- Mobil için görünür silme butonu -->
-                <div class="lg:hidden absolute top-4 right-4 flex gap-1">
-                    <button onclick="toggleStatus('${link.id}', ${!link.isCompleted})" class="w-8 h-8 ${link.isCompleted ? 'text-indigo-400' : 'text-slate-300'} flex items-center justify-center">
-                         <i class="${link.isCompleted ? 'fas fa-check-circle' : 'far fa-circle'} text-lg"></i>
-                    </button>
-                </div>
-            `;
-            return div;
         }
 
         window.saveLink = async () => {
-            const url = document.getElementById('input-url').value.trim();
-            let title = document.getElementById('input-title').value.trim();
-            let cat = document.getElementById('input-category').value;
+            const urlInp = document.getElementById('input-url');
+            const titleInp = document.getElementById('input-title');
+            const catInp = document.getElementById('input-category');
 
-            if (!url) {
-                showToast("Lütfen bir link girin!", "error");
-                return;
+            if (!urlInp.value) return showToast("Lütfen bir URL girin");
+
+            const finalURL = formatURL(urlInp.value);
+            const newLink = {
+                url: finalURL,
+                title: titleInp.value || urlInp.value.replace('https://','').replace('http://','').split('/')[0],
+                folderId: catInp.value === 'null' ? null : catInp.value,
+                isCompleted: false,
+                createdAt: Date.now()
+            };
+
+            if (isCloud) {
+                await addDoc(collection(db, 'links'), newLink);
+            } else {
+                newLink.id = 'L' + Date.now();
+                allLinks.unshift(newLink);
+                localStorage.setItem('sa_links', JSON.stringify(allLinks));
             }
 
-            // Otomatik Kategori Zekası
-            if (cat === 'auto') {
-                if (url.includes('youtube.com') || url.includes('youtu.be')) cat = 'YouTube';
-                else if (url.includes('medium.com') || url.includes('blog')) cat = 'Makale';
-                else if (url.includes('github.com')) cat = 'Geliştirici';
-                else if (url.includes('udemy.com') || url.includes('coursera')) cat = 'Eğitim';
-                else cat = 'Genel';
+            urlInp.value = ''; titleInp.value = '';
+            closeAddModal();
+            showToast("Kaydedildi!");
+            updateUI();
+        };
+
+        window.saveNewCategory = async () => {
+            const name = document.getElementById('new-cat-name').value;
+            const parent = document.getElementById('new-cat-parent').value;
+            if (!name) return;
+
+            const newCat = { name, parentId: parent === 'null' ? null : parent, id: 'C' + Date.now() };
+
+            if (isCloud) {
+                await addDoc(collection(db, 'folders'), newCat);
+            } else {
+                allFolders.push(newCat);
+                localStorage.setItem('sa_folders', JSON.stringify(allFolders));
             }
 
-            // Basit Başlık Tahmini
-            if (!title) {
-                try { title = new URL(url).hostname.replace('www.', ''); } catch(e) { title = "Bağlantı"; }
+            document.getElementById('new-cat-name').value = '';
+            closeCategoryModal();
+            updateUI();
+        };
+
+        window.updateUI = () => {
+            const container = document.getElementById('links-container');
+            let filtered = [...allLinks];
+
+            // 1. Durum Filtresi
+            if (currentFilter === 'pending') filtered = filtered.filter(l => !l.isCompleted);
+            else if (currentFilter === 'completed') filtered = filtered.filter(l => l.isCompleted);
+
+            // 2. Klasör Filtresi (En önemli kısım)
+            if (currentFolderId) {
+                filtered = filtered.filter(l => l.folderId === currentFolderId);
             }
 
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'links'), {
-                    url, title, category: cat,
-                    isCompleted: false,
-                    createdAt: serverTimestamp(),
-                    createdBy: userId
+            // 3. Arama
+            const q = document.getElementById('pc-search').value.toLowerCase();
+            if (q) filtered = filtered.filter(l => l.title.toLowerCase().includes(q) || l.url.toLowerCase().includes(q));
+
+            // UI Güncelleme
+            container.innerHTML = '';
+            document.getElementById('empty-state').classList.toggle('hidden', filtered.length > 0);
+            
+            filtered.forEach(link => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-5 rounded-3xl border border-slate-100 card-hover transition-all relative flex flex-col";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600">
+                            <i class="${link.url.includes('youtube.com') ? 'fab fa-youtube text-red-500' : 'fas fa-link'}"></i>
+                        </div>
+                        <div class="flex gap-1">
+                            <button onclick="event.stopPropagation(); toggleStatus('${link.id}', ${!link.isCompleted})" class="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center hover:bg-emerald-50 text-slate-400 hover:text-emerald-500">
+                                <i class="fas ${link.isCompleted ? 'fa-check-double text-emerald-500' : 'fa-check'} text-xs"></i>
+                            </button>
+                            <button onclick="event.stopPropagation(); deleteLink('${link.id}')" class="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center hover:bg-red-50 text-slate-400 hover:text-red-500">
+                                <i class="far fa-trash-alt text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="block group">
+                        <h4 class="font-bold text-slate-800 text-sm mb-1 group-hover:text-indigo-600 transition-colors">${link.title}</h4>
+                        <p class="text-[11px] text-slate-400 truncate">${link.url}</p>
+                    </a>
+                `;
+                container.appendChild(card);
+            });
+
+            renderFolders();
+            updateCounts();
+            updateDropdowns();
+        };
+
+        function renderFolders() {
+            const list = document.getElementById('category-list');
+            list.innerHTML = `<button onclick="setFilter('pending')" class="w-full text-left px-4 py-2 rounded-xl text-sm font-medium ${!currentFolderId ? 'bg-indigo-50 text-indigo-600' : 'text-slate-500'}">Tüm Kaynaklar</button>`;
+            
+            const draw = (pId, depth) => {
+                allFolders.filter(f => f.parentId === pId).forEach(f => {
+                    const btn = document.createElement('div');
+                    btn.className = `flex items-center justify-between group px-4 py-2 rounded-xl text-sm cursor-pointer hover:bg-slate-50 ${currentFolderId === f.id ? 'folder-active' : 'text-slate-600'}`;
+                    btn.style.marginLeft = `${depth * 10}px`;
+                    btn.innerHTML = `
+                        <div onclick="setFolder('${f.id}')" class="flex-1 truncate"><i class="fas fa-folder mr-2 opacity-50"></i> ${f.name}</div>
+                        <button onclick="deleteFolder('${f.id}')" class="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500"><i class="fas fa-times"></i></button>
+                    `;
+                    list.appendChild(btn);
+                    draw(f.id, depth + 1);
                 });
-                
-                closeAddModal();
-                showToast("Kayıt eklendi!");
-                document.getElementById('input-url').value = '';
-                document.getElementById('input-title').value = '';
-            } catch (err) {
-                showToast("Hata oluştu", "error");
-            }
-        };
+            };
+            draw(null, 0);
+        }
 
-        window.toggleStatus = async (id, status) => {
-            try {
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'links', id);
-                await updateDoc(docRef, { isCompleted: status });
-                showToast(status ? "İncelendi!" : "Listeye geri alındı");
-            } catch (err) { console.error(err); }
-        };
+        window.setFilter = (type) => { currentFilter = type; currentFolderId = null; updateUI(); };
+        window.setFolder = (id) => { currentFolderId = id; updateUI(); };
 
         window.deleteLink = async (id) => {
-            if (!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'links', id));
-                showToast("Kayıt silindi", "info");
-            } catch (err) { console.error(err); }
-        };
-
-        window.saveNewCategory = () => {
-            const name = document.getElementById('new-cat-name').value.trim();
-            if (name && !categories.includes(name)) {
-                categories.push(name);
-                showToast(`'${name}' klasörü açıldı`);
-                closeCategoryModal();
-                updateUI();
-                document.getElementById('new-cat-name').value = '';
-            }
-        };
-
-        window.setFilter = (type) => {
-            currentFilter = type;
-            currentCategoryFilter = null;
+            if (!confirm("Silinsin mi?")) return;
+            if (isCloud) await deleteDoc(doc(db, 'links', id));
+            else { allLinks = allLinks.filter(l => l.id !== id); localStorage.setItem('sa_links', JSON.stringify(allLinks)); }
             updateUI();
         };
 
-        window.setCategoryFilter = (cat) => {
-            currentFilter = 'category';
-            currentCategoryFilter = cat;
+        window.deleteFolder = async (id) => {
+            if (!confirm("Klasör silinsin mi? (İçindeki linkler 'Genel'e taşınır)")) return;
+            if (isCloud) await deleteDoc(doc(db, 'folders', id));
+            else { allFolders = allFolders.filter(f => f.id !== id); localStorage.setItem('sa_folders', JSON.stringify(allFolders)); }
+            // Linklerin klasör bilgisini temizle
+            allLinks.forEach(l => { if(l.folderId === id) l.folderId = null; });
             updateUI();
         };
 
-        function toggleFilterActive(id) {
-            document.querySelectorAll('nav button').forEach(b => {
-                b.classList.remove('bg-indigo-50', 'text-indigo-700');
-                b.classList.add('text-slate-500');
-            });
-            const active = document.getElementById(id);
-            if (active) {
-                active.classList.remove('text-slate-500');
-                active.classList.add('bg-indigo-50', 'text-indigo-700');
-            }
+        window.toggleStatus = async (id, stat) => {
+            if (isCloud) await updateDoc(doc(db, 'links', id), { isCompleted: stat });
+            else { allLinks = allLinks.map(l => l.id === id ? {...l, isCompleted: stat} : l); localStorage.setItem('sa_links', JSON.stringify(allLinks)); }
+            updateUI();
+        };
+
+        function updateCounts() {
+            document.getElementById('count-pending').innerText = allLinks.filter(l => !l.isCompleted).length;
+            document.getElementById('count-completed').innerText = allLinks.filter(l => l.isCompleted).length;
         }
 
-        const addModal = document.getElementById('add-modal');
-        const openAddModal = () => addModal.classList.remove('hidden');
-        const closeAddModal = () => addModal.classList.add('hidden');
+        function updateDropdowns() {
+            const options = (pId, depth) => {
+                let h = '';
+                allFolders.filter(f => f.parentId === pId).forEach(f => {
+                    h += `<option value="${f.id}">${'—'.repeat(depth)} ${f.name}</option>`;
+                    h += options(f.id, depth + 1);
+                });
+                return h;
+            };
+            const html = `<option value="null">Ana Dizin (Genel)</option>` + options(null, 0);
+            document.getElementById('input-category').innerHTML = html;
+            document.getElementById('new-cat-parent').innerHTML = html;
+        }
 
-        document.getElementById('pc-add-btn').onclick = openAddModal;
-        document.getElementById('mobile-add-btn').onclick = openAddModal;
-        document.getElementById('close-add-modal').onclick = closeAddModal;
-        document.getElementById('save-link-btn').onclick = window.saveLink;
+        window.showToast = (m) => {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = m;
+            t.classList.add('modal-active');
+            setTimeout(() => t.classList.remove('modal-active'), 2000);
+        };
 
-        window.openCategoryModal = () => document.getElementById('cat-modal').classList.remove('hidden');
-        window.closeCategoryModal = () => document.getElementById('cat-modal').classList.add('hidden');
+        window.openAddModal = () => document.getElementById('add-modal').classList.add('modal-active');
+        window.closeAddModal = () => document.getElementById('add-modal').classList.remove('modal-active');
+        window.openCategoryModal = () => document.getElementById('cat-modal').classList.add('modal-active');
+        window.closeCategoryModal = () => document.getElementById('cat-modal').classList.remove('modal-active');
 
-        // Arama tetikleyicileri
         document.getElementById('pc-search').oninput = updateUI;
-        document.getElementById('mobile-search').oninput = updateUI;
 
-        function showToast(msg, type = "success") {
-            const toast = document.getElementById('toast');
-            const icon = document.getElementById('toast-icon');
-            document.getElementById('toast-msg').innerText = msg;
-            
-            icon.innerHTML = type === 'success' ? '<i class="fas fa-check-circle text-emerald-400"></i>' : 
-                           (type === 'error' ? '<i class="fas fa-exclamation-circle text-red-400"></i>' : '<i class="fas fa-info-circle text-blue-400"></i>');
-
-            toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 2500);
-        }
-
-        // Modal dışı tıklama
-        window.onclick = (e) => {
-            if (e.target === addModal) closeAddModal();
-            if (e.target === document.getElementById('cat-modal')) window.closeCategoryModal();
-        };
-
-        // Başlangıç
-        initAuth();
-
+        init();
     </script>
 </body>
 </html>

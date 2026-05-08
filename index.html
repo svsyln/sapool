@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SA Kaynak - Akıllı Arşiv</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #f0f2f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        /* Mobil alt menü için güvenli alan */
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    </style>
+</head>
+<body class="text-slate-900 antialiased">
+
+    <div id="app" class="min-h-screen flex flex-col pb-20 lg:pb-0">
+        <header class="sticky top-0 z-40 glass-header px-4 py-4 md:px-8">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200">
+                        <i class="fas fa-layer-group text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-extrabold tracking-tight">SA Kaynak</h1>
+                        <p class="text-[10px] text-slate-500 font-medium uppercase tracking-widest">Dijital Arşivim</p>
+                    </div>
+                </div>
+                
+                <div class="hidden md:flex items-center gap-4">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="pc-search" placeholder="Arşivde ara..." class="pl-10 pr-4 py-2 bg-slate-100 border-none rounded-full text-sm focus:ring-2 focus:ring-indigo-500 w-64 transition-all outline-none">
+                    </div>
+                    <button id="pc-add-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-full text-sm font-bold shadow-lg shadow-indigo-100 transition-all flex items-center gap-2">
+                        <i class="fas fa-plus"></i> Yeni Ekle
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Sol Sidebar (PC) -->
+            <aside class="hidden lg:block lg:col-span-3 space-y-6">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Filtreleme</h2>
+                    <nav class="space-y-1">
+                        <button onclick="setFilter('pending')" id="filter-pending" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold transition-all bg-indigo-50 text-indigo-700">
+                            <span><i class="far fa-clock mr-3"></i> İncelenecekler</span>
+                            <span id="count-pending" class="bg-indigo-200/50 px-2.5 py-0.5 rounded-lg text-[11px]">0</span>
+                        </button>
+                        <button onclick="setFilter('completed')" id="filter-completed" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold text-slate-500 hover:bg-slate-50 transition-all">
+                            <span><i class="far fa-check-circle mr-3"></i> İncelendi</span>
+                            <span id="count-completed" class="bg-slate-100 px-2.5 py-0.5 rounded-lg text-[11px]">0</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Klasörler</h2>
+                        <button onclick="openCategoryModal()" class="text-indigo-600 hover:scale-110 transition-transform"><i class="fas fa-plus-circle"></i></button>
+                    </div>
+                    <div id="category-list" class="space-y-1 max-h-[400px] overflow-y-auto custom-scrollbar">
+                        <!-- Kategoriler JS ile dolacak -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Link Alanı -->
+            <section class="lg:col-span-9">
+                <div class="md:hidden mb-6 flex items-center gap-3">
+                    <div class="relative flex-1">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="mobile-search" placeholder="Ara..." class="w-full pl-9 pr-4 py-3 bg-white border-none rounded-2xl text-sm shadow-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                    </div>
+                </div>
+
+                <div id="links-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-5">
+                    <!-- Kartlar JS ile dolacak -->
+                </div>
+
+                <!-- Boş Durum -->
+                <div id="empty-state" class="hidden flex flex-col items-center justify-center py-32 text-slate-400 text-center px-6">
+                    <div class="bg-slate-100 w-20 h-20 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-link-slash text-3xl opacity-30"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-700">Henüz bir kayıt yok</h3>
+                    <p class="text-sm max-w-xs mt-2">Daha sonra incelemek istediğiniz linkleri hemen eklemeye başlayın.</p>
+                </div>
+            </section>
+        </main>
+
+        <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-6 py-3 flex justify-between items-center z-50 safe-bottom">
+            <button onclick="setFilter('pending')" class="flex flex-col items-center gap-1">
+                <i class="far fa-clock text-xl text-indigo-600"></i>
+                <span class="text-[10px] font-bold text-slate-600">Bekleyen</span>
+            </button>
+            <button id="mobile-add-btn" class="bg-indigo-600 text-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-xl shadow-indigo-200 -mt-10 border-4 border-white transition-transform active:scale-90">
+                <i class="fas fa-plus text-xl"></i>
+            </button>
+            <button onclick="setFilter('completed')" class="flex flex-col items-center gap-1">
+                <i class="far fa-check-circle text-xl text-slate-400"></i>
+                <span class="text-[10px] font-bold text-slate-600">Bitenler</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Ekleme Modalı -->
+    <div id="add-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+        <div class="bg-white w-full max-w-md rounded-[32px] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300">
+            <div class="px-8 py-6 border-b border-slate-50 flex justify-between items-center">
+                <h3 class="text-xl font-bold">Yeni Kaynak</h3>
+                <button id="close-add-modal" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-8 space-y-5">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-400 uppercase ml-1">Bağlantı (URL)</label>
+                    <input type="text" id="input-url" placeholder="https://..." class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all outline-none">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-400 uppercase ml-1">Başlık (İsteğe Bağlı)</label>
+                    <input type="text" id="input-title" placeholder="Kendi ismini ver..." class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all outline-none">
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-400 uppercase ml-1">Kategori / Klasör</label>
+                    <select id="input-category" class="w-full px-5 py-4 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 transition-all outline-none appearance-none cursor-pointer">
+                        <option value="auto">Otomatik Gruplandır ✨</option>
+                        <option value="Genel">Genel</option>
+                    </select>
+                </div>
+                <button id="save-link-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-xl shadow-indigo-100 transition-all mt-4">
+                    KAYDET
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kategori Ekleme Modalı -->
+    <div id="cat-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-xs rounded-[28px] shadow-2xl p-6">
+            <h3 class="font-bold text-lg mb-4">Yeni Klasör</h3>
+            <input type="text" id="new-cat-name" placeholder="Klasör adı..." class="w-full px-4 py-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-6">
+            <div class="flex gap-3">
+                <button onclick="closeCategoryModal()" class="flex-1 py-3 bg-slate-100 rounded-xl text-slate-600 font-bold text-sm">Vazgeç</button>
+                <button onclick="saveNewCategory()" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold text-sm">Oluştur</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Bildirimi -->
+    <div id="toast" class="fixed top-8 left-1/2 -translate-x-1/2 z-[200] hidden">
+        <div class="bg-slate-900 text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 animate-in slide-in-from-top-10 duration-300">
+            <span id="toast-msg">Başarılı</span>
+            <div id="toast-icon" class="text-emerald-400"><i class="fas fa-check-circle"></i></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, query, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Yapılandırması
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sa-kaynak-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "demo-key", authDomain: "demo.firebaseapp.com", projectId: "demo-proj", storageBucket: "demo.appspot.com",
+            messagingSenderId: "000", appId: "000"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Uygulama Durumu (State)
+        let allLinks = [];
+        let categories = ["Genel", "Eğitim", "Geliştirici", "Eğlence", "YouTube", "Makale"];
+        let currentFilter = 'pending';
+        let currentCategoryFilter = null;
+        let userId = null;
+
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth hatası:", err);
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                userId = user.uid;
+                loadData();
+            }
+        });
+
+        function loadData() {
+            if (!userId) return;
+
+            // Veritabanı yolu: /artifacts/{appId}/public/data/links
+            const linksCol = collection(db, 'artifacts', appId, 'public', 'data', 'links');
+            
+            onSnapshot(linksCol, (snapshot) => {
+                allLinks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+                                    .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                
+                // Kategorileri linklerden de besle
+                const dynamicCats = allLinks.map(l => l.category);
+                categories = [...new Set([...categories, ...dynamicCats])].filter(Boolean);
+                
+                updateUI();
+            }, (err) => console.error("Veri çekme hatası:", err));
+        }
+
+        function updateUI() {
+            const container = document.getElementById('links-container');
+            const emptyState = document.getElementById('empty-state');
+            const catList = document.getElementById('category-list');
+            const selectCat = document.getElementById('input-category');
+            
+            // Sayaçlar
+            const pendingLinks = allLinks.filter(l => !l.isCompleted);
+            const completedLinks = allLinks.filter(l => l.isCompleted);
+            document.getElementById('count-pending').innerText = pendingLinks.length;
+            document.getElementById('count-completed').innerText = completedLinks.length;
+
+            // Filtreleme Mantığı
+            let filtered = [];
+            if (currentFilter === 'pending') {
+                filtered = pendingLinks;
+                toggleFilterActive('filter-pending');
+            } else if (currentFilter === 'completed') {
+                filtered = completedLinks;
+                toggleFilterActive('filter-completed');
+            } else if (currentFilter === 'category') {
+                filtered = allLinks.filter(l => l.category === currentCategoryFilter);
+            }
+
+            // Arama Mantığı
+            const searchVal = (document.getElementById('pc-search').value || document.getElementById('mobile-search').value).toLowerCase();
+            if (searchVal) {
+                filtered = filtered.filter(l => 
+                    (l.title && l.title.toLowerCase().includes(searchVal)) || 
+                    (l.url && l.url.toLowerCase().includes(searchVal))
+                );
+            }
+
+            // Kart Oluşturma
+            container.innerHTML = '';
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                filtered.forEach(link => {
+                    const card = createCard(link);
+                    container.appendChild(card);
+                });
+            }
+
+            // Kategori Listesi (Sidebar)
+            catList.innerHTML = '';
+            categories.forEach(cat => {
+                const isActive = currentCategoryFilter === cat;
+                const div = document.createElement('div');
+                div.className = `flex items-center justify-between p-3 rounded-2xl text-sm font-semibold cursor-pointer transition-all ${isActive ? 'bg-indigo-50 text-indigo-700 shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`;
+                const count = allLinks.filter(l => l.category === cat).length;
+                div.innerHTML = `<span><i class="fas fa-folder mr-3 ${isActive ? 'text-indigo-400' : 'text-slate-300'}"></i>${cat}</span> <span class="text-[10px] opacity-50">${count}</span>`;
+                div.onclick = () => setCategoryFilter(cat);
+                catList.appendChild(div);
+            });
+
+            // Seçim Listesi (Modal Select)
+            const oldVal = selectCat.value;
+            selectCat.innerHTML = '<option value="auto">Otomatik Gruplandır ✨</option>';
+            categories.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                selectCat.appendChild(opt);
+            });
+            selectCat.value = oldVal;
+        }
+
+        function createCard(link) {
+            const div = document.createElement('div');
+            div.className = "bg-white p-5 rounded-[28px] border border-slate-100 card-hover transition-all group relative";
+            
+            const isYoutube = link.url.includes('youtube.com') || link.url.includes('youtu.be');
+            const iconClass = isYoutube ? 'fa-brands fa-youtube text-red-500' : 'fa-solid fa-globe text-indigo-500';
+            
+            div.innerHTML = `
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center flex-shrink-0">
+                        <i class="${iconClass} text-xl"></i>
+                    </div>
+                    <div class="flex-1 min-w-0 pr-6">
+                        <h4 class="font-bold text-slate-800 truncate text-sm mb-1" title="${link.title || link.url}">${link.title || 'Başlıksız Kayıt'}</h4>
+                        <a href="${link.url}" target="_blank" class="text-xs text-slate-400 hover:text-indigo-600 transition-colors truncate block w-full mb-3">${link.url}</a>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-bold bg-slate-100 text-slate-500 px-3 py-1 rounded-full">${link.category}</span>
+                            <span class="text-[10px] text-slate-400 font-medium">${new Date(link.createdAt?.seconds * 1000).toLocaleDateString('tr-TR')}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute top-4 right-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity md:opacity-0 lg:opacity-0 group-hover:lg:opacity-100">
+                    <button onclick="toggleStatus('${link.id}', ${!link.isCompleted})" class="w-9 h-9 bg-slate-50 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-all shadow-sm flex items-center justify-center" title="${link.isCompleted ? 'Başa Al' : 'Tamamlandı'}">
+                        <i class="${link.isCompleted ? 'fas fa-rotate-left' : 'fas fa-check'}"></i>
+                    </button>
+                    <button onclick="deleteLink('${link.id}')" class="w-9 h-9 bg-slate-50 text-slate-400 hover:bg-red-50 hover:text-red-600 rounded-xl transition-all shadow-sm flex items-center justify-center" title="Sil">
+                        <i class="far fa-trash-alt"></i>
+                    </button>
+                </div>
+                <!-- Mobil için görünür silme butonu -->
+                <div class="lg:hidden absolute top-4 right-4 flex gap-1">
+                    <button onclick="toggleStatus('${link.id}', ${!link.isCompleted})" class="w-8 h-8 ${link.isCompleted ? 'text-indigo-400' : 'text-slate-300'} flex items-center justify-center">
+                         <i class="${link.isCompleted ? 'fas fa-check-circle' : 'far fa-circle'} text-lg"></i>
+                    </button>
+                </div>
+            `;
+            return div;
+        }
+
+        window.saveLink = async () => {
+            const url = document.getElementById('input-url').value.trim();
+            let title = document.getElementById('input-title').value.trim();
+            let cat = document.getElementById('input-category').value;
+
+            if (!url) {
+                showToast("Lütfen bir link girin!", "error");
+                return;
+            }
+
+            // Otomatik Kategori Zekası
+            if (cat === 'auto') {
+                if (url.includes('youtube.com') || url.includes('youtu.be')) cat = 'YouTube';
+                else if (url.includes('medium.com') || url.includes('blog')) cat = 'Makale';
+                else if (url.includes('github.com')) cat = 'Geliştirici';
+                else if (url.includes('udemy.com') || url.includes('coursera')) cat = 'Eğitim';
+                else cat = 'Genel';
+            }
+
+            // Basit Başlık Tahmini
+            if (!title) {
+                try { title = new URL(url).hostname.replace('www.', ''); } catch(e) { title = "Bağlantı"; }
+            }
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'links'), {
+                    url, title, category: cat,
+                    isCompleted: false,
+                    createdAt: serverTimestamp(),
+                    createdBy: userId
+                });
+                
+                closeAddModal();
+                showToast("Kayıt eklendi!");
+                document.getElementById('input-url').value = '';
+                document.getElementById('input-title').value = '';
+            } catch (err) {
+                showToast("Hata oluştu", "error");
+            }
+        };
+
+        window.toggleStatus = async (id, status) => {
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'links', id);
+                await updateDoc(docRef, { isCompleted: status });
+                showToast(status ? "İncelendi!" : "Listeye geri alındı");
+            } catch (err) { console.error(err); }
+        };
+
+        window.deleteLink = async (id) => {
+            if (!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'links', id));
+                showToast("Kayıt silindi", "info");
+            } catch (err) { console.error(err); }
+        };
+
+        window.saveNewCategory = () => {
+            const name = document.getElementById('new-cat-name').value.trim();
+            if (name && !categories.includes(name)) {
+                categories.push(name);
+                showToast(`'${name}' klasörü açıldı`);
+                closeCategoryModal();
+                updateUI();
+                document.getElementById('new-cat-name').value = '';
+            }
+        };
+
+        window.setFilter = (type) => {
+            currentFilter = type;
+            currentCategoryFilter = null;
+            updateUI();
+        };
+
+        window.setCategoryFilter = (cat) => {
+            currentFilter = 'category';
+            currentCategoryFilter = cat;
+            updateUI();
+        };
+
+        function toggleFilterActive(id) {
+            document.querySelectorAll('nav button').forEach(b => {
+                b.classList.remove('bg-indigo-50', 'text-indigo-700');
+                b.classList.add('text-slate-500');
+            });
+            const active = document.getElementById(id);
+            if (active) {
+                active.classList.remove('text-slate-500');
+                active.classList.add('bg-indigo-50', 'text-indigo-700');
+            }
+        }
+
+        const addModal = document.getElementById('add-modal');
+        const openAddModal = () => addModal.classList.remove('hidden');
+        const closeAddModal = () => addModal.classList.add('hidden');
+
+        document.getElementById('pc-add-btn').onclick = openAddModal;
+        document.getElementById('mobile-add-btn').onclick = openAddModal;
+        document.getElementById('close-add-modal').onclick = closeAddModal;
+        document.getElementById('save-link-btn').onclick = window.saveLink;
+
+        window.openCategoryModal = () => document.getElementById('cat-modal').classList.remove('hidden');
+        window.closeCategoryModal = () => document.getElementById('cat-modal').classList.add('hidden');
+
+        // Arama tetikleyicileri
+        document.getElementById('pc-search').oninput = updateUI;
+        document.getElementById('mobile-search').oninput = updateUI;
+
+        function showToast(msg, type = "success") {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').innerText = msg;
+            
+            icon.innerHTML = type === 'success' ? '<i class="fas fa-check-circle text-emerald-400"></i>' : 
+                           (type === 'error' ? '<i class="fas fa-exclamation-circle text-red-400"></i>' : '<i class="fas fa-info-circle text-blue-400"></i>');
+
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2500);
+        }
+
+        // Modal dışı tıklama
+        window.onclick = (e) => {
+            if (e.target === addModal) closeAddModal();
+            if (e.target === document.getElementById('cat-modal')) window.closeCategoryModal();
+        };
+
+        // Başlangıç
+        initAuth();
+
+    </script>
+</body>
+</html>
